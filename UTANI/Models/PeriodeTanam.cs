@@ -9,11 +9,9 @@ namespace UTANI.Models
         private int id_periode;
         private string komoditas;
 
-        
         private Lahan lahan;
         private User pengelola;
 
-        
         private List<Panen> daftar_panen = new List<Panen>();
 
         public int IdPenanaman
@@ -28,6 +26,16 @@ namespace UTANI.Models
             set { id_periode = value; }
         }
 
+        public int IdLahan
+        {
+            get { return lahan != null ? lahan.id_lahan : 0; }
+        }
+
+        public string NamaLahan
+        {
+            get { return lahan != null ? lahan.nama_lahan : "-"; }
+        }
+
         public string Komoditas
         {
             get { return komoditas; }
@@ -35,7 +43,7 @@ namespace UTANI.Models
             {
                 if (string.IsNullOrWhiteSpace(value))
                     throw new ArgumentException("Komoditas tidak boleh kosong.");
-                komoditas = value;
+                komoditas = value.Trim();
             }
         }
 
@@ -61,12 +69,14 @@ namespace UTANI.Models
             get { return daftar_panen.AsReadOnly(); }
         }
 
-        public Penanaman(int id_periode, Lahan lahan, User pengelola, string komoditas)
+        public Penanaman() { }
+
+        public Penanaman(int id_periode, Lahan lahan, string komoditas, User pengelola = null)
         {
             IdPeriode = id_periode;
             Lahan = lahan;
-            Pengelola = pengelola;
             Komoditas = komoditas;
+            Pengelola = pengelola;
         }
 
         public Panen CatatPanen(DateTime tanggal_panen, decimal jumlah_kg)
@@ -100,12 +110,12 @@ namespace UTANI.Models
     public class PeriodeTanam
     {
         private int id_periode;
+        private string nama_periode;
         private int bulan_mulai;
         private int tahun_mulai;
         private int? bulan_selesai;
         private int? tahun_selesai;
 
-       
         private List<Penanaman> daftar_penanaman = new List<Penanaman>();
         private List<Biaya> daftar_biaya = new List<Biaya>();
         private List<Panen> daftar_panen = new List<Panen>();
@@ -116,11 +126,22 @@ namespace UTANI.Models
             set { id_periode = value; }
         }
 
+        public string NamaPeriode
+        {
+            get { return nama_periode; }
+            set
+            {
+                nama_periode = string.IsNullOrWhiteSpace(value)
+                    ? "Periode Tanam"
+                    : value.Trim();
+            }
+        }
+
         // [PILAR 1 - ENKAPSULASI]
         public int BulanMulai
         {
             get { return bulan_mulai; }
-            private set
+            set
             {
                 if (value < 1 || value > 12)
                     throw new ArgumentException("Bulan mulai harus antara 1 sampai 12.");
@@ -131,7 +152,7 @@ namespace UTANI.Models
         public int TahunMulai
         {
             get { return tahun_mulai; }
-            private set
+            set
             {
                 if (value <= 0)
                     throw new ArgumentException("Tahun mulai tidak valid.");
@@ -142,11 +163,23 @@ namespace UTANI.Models
         public int? BulanSelesai
         {
             get { return bulan_selesai; }
+            set
+            {
+                if (value.HasValue && (value.Value < 1 || value.Value > 12))
+                    throw new ArgumentException("Bulan selesai harus antara 1 sampai 12.");
+                bulan_selesai = value;
+            }
         }
 
         public int? TahunSelesai
         {
             get { return tahun_selesai; }
+            set
+            {
+                if (value.HasValue && value.Value <= 0)
+                    throw new ArgumentException("Tahun selesai tidak valid.");
+                tahun_selesai = value;
+            }
         }
 
         public IReadOnlyList<Penanaman> DaftarPenanaman
@@ -164,14 +197,19 @@ namespace UTANI.Models
             get { return daftar_panen.AsReadOnly(); }
         }
 
-        public PeriodeTanam(int id_periode, int bulan_mulai, int tahun_mulai)
+        public PeriodeTanam()
+        {
+            NamaPeriode = "Periode Tanam";
+        }
+
+        public PeriodeTanam(int id_periode, int bulan_mulai, int tahun_mulai, string nama_periode = "Periode Tanam")
         {
             IdPeriode = id_periode;
+            NamaPeriode = nama_periode;
             BulanMulai = bulan_mulai;
             TahunMulai = tahun_mulai;
         }
 
-       
         public void TetapkanPeriodeSelesai(int bulan, int tahun)
         {
             if (bulan < 1 || bulan > 12)
@@ -184,10 +222,21 @@ namespace UTANI.Models
             tahun_selesai = tahun;
         }
 
-        
-        public void TambahPenanaman(Lahan lahan, User pengelola, string komoditas)
+        public void ValidasiRentangWaktu()
         {
-            daftar_penanaman.Add(new Penanaman(id_periode, lahan, pengelola, komoditas));
+            if (bulan_selesai.HasValue && tahun_selesai.HasValue)
+            {
+                TetapkanPeriodeSelesai(bulan_selesai.Value, tahun_selesai.Value);
+            }
+            else if (bulan_selesai.HasValue != tahun_selesai.HasValue)
+            {
+                throw new ArgumentException("Isi bulan selesai dan tahun selesai secara lengkap atau kosongkan keduanya.");
+            }
+        }
+
+        public void TambahPenanaman(Lahan lahan, string komoditas, User pengelola = null)
+        {
+            daftar_penanaman.Add(new Penanaman(id_periode, lahan, komoditas, pengelola));
         }
 
         public void CatatBiayaPupuk(DateTime tanggal, string keterangan, int kg, int harga_per_kg, int? id_penanaman = null)
@@ -227,7 +276,6 @@ namespace UTANI.Models
             }
         }
 
-       
         public decimal HitungTotalBiaya()
         {
             decimal total = 0;
@@ -252,7 +300,6 @@ namespace UTANI.Models
             return total;
         }
 
-    
         public decimal HitungLaba()
         {
             return HitungTotalPendapatan() - HitungTotalBiaya();

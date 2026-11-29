@@ -18,7 +18,7 @@ namespace UTANI.Databases
             string port = "5432";
             string database = "UTANI";
             string username = "postgres";
-            string password = "ganong456";
+            string password = "admin123";
 
             connectionString = $"Host={host};Port={port};Database={database};Username={username};Password={password}";
         }
