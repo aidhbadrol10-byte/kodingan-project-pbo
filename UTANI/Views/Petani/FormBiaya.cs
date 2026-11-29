@@ -10,6 +10,7 @@ namespace UTANI.Views.Petani
     public partial class FormBiaya : Form
     {
         private readonly BiayaController biayaController = new BiayaController();
+        private readonly LahanComtroller lahanController = new LahanComtroller(); // cek ejaan class di folder Controllers
         private bool sedangMemuatPeriode = false;
 
         public FormBiaya()
@@ -26,6 +27,7 @@ namespace UTANI.Views.Petani
 
             MuatDaftarKategori();
             MuatDaftarPeriode();
+            MuatDaftarLahan();
 
             if (cbPeriode.SelectedValue != null && int.TryParse(cbPeriode.SelectedValue.ToString(), out int idPeriode))
             {
@@ -58,6 +60,15 @@ namespace UTANI.Views.Petani
             {
                 sedangMemuatPeriode = false;
             }
+        }
+
+        private void MuatDaftarLahan()
+        {
+            List<Models.Lahan> daftarLahan = lahanController.AmbilSemuaLahan();
+            cbLahan.DataSource = daftarLahan;
+            cbLahan.DisplayMember = "nama_lahan"; 
+            cbLahan.ValueMember = "id_lahan";     
+            cbLahan.DropDownStyle = ComboBoxStyle.DropDownList;
         }
 
         private void MuatDataBiaya(int idPeriode)
@@ -120,11 +131,15 @@ namespace UTANI.Views.Petani
                 if (cbPeriode.SelectedValue == null || !int.TryParse(cbPeriode.SelectedValue.ToString(), out int idPeriode))
                     throw new ArgumentException("Silakan pilih periode tanam terlebih dahulu.");
 
+                if (cbLahan.SelectedItem == null)
+                    throw new ArgumentException("Silakan pilih lahan terlebih dahulu.");
+
+                string lahanDipilih = cbLahan.Text;
                 string kategoriDipilih = comboBox1.SelectedItem?.ToString() ?? string.Empty;
 
                 UTANI.Models.Biaya tersimpan = biayaController.SimpanBiayaDariForm(
                     idPeriode,
-                    tbLahan.Text,
+                    lahanDipilih,
                     kategoriDipilih,
                     tbTanggal.Text,
                     tbKeterangan.Text,
@@ -157,7 +172,8 @@ namespace UTANI.Views.Petani
 
         private void ResetInput()
         {
-            tbLahan.Clear();
+            if (cbLahan.Items.Count > 0)
+                cbLahan.SelectedIndex = 0;
             if (comboBox1.Items.Count > 0)
                 comboBox1.SelectedIndex = 0;
             tbTanggal.Text = DateTime.Now.ToString("yyyy-MM-dd");
@@ -178,10 +194,6 @@ namespace UTANI.Views.Petani
         {
         }
 
-        private void tbLahan_TextChanged(object sender, EventArgs e)
-        {
-        }
-
         private void tbTanggal_TextChanged(object sender, EventArgs e)
         {
         }
@@ -198,5 +210,9 @@ namespace UTANI.Views.Petani
         {
         }
 
+        private void cbLahan_SelectedIndexChanged(object sender, EventArgs e)
+        {
+
+        }
     }
 }
