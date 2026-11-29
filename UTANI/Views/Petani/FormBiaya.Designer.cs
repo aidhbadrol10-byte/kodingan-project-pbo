@@ -34,7 +34,6 @@ namespace UTANI.Views.Petani
         private void InitializeComponent()
         {
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(FormBiaya));
-            this.tbLahan = new System.Windows.Forms.TextBox();
             this.tbTanggal = new System.Windows.Forms.TextBox();
             this.tbKeterangan = new System.Windows.Forms.TextBox();
             this.tbJumlah = new System.Windows.Forms.TextBox();
@@ -44,19 +43,9 @@ namespace UTANI.Views.Petani
             this.cbPeriode = new System.Windows.Forms.ComboBox();
             this.dgvBiaya = new System.Windows.Forms.DataGridView();
             this.comboBox1 = new System.Windows.Forms.ComboBox();
+            this.cbLahan = new System.Windows.Forms.ComboBox();
             ((System.ComponentModel.ISupportInitialize)(this.dgvBiaya)).BeginInit();
             this.SuspendLayout();
-            // 
-            // tbLahan
-            // 
-            this.tbLahan.BackColor = System.Drawing.Color.Gainsboro;
-            this.tbLahan.BorderStyle = System.Windows.Forms.BorderStyle.None;
-            this.tbLahan.Font = new System.Drawing.Font("Tahoma", 20.25F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.tbLahan.Location = new System.Drawing.Point(1376, 380);
-            this.tbLahan.Name = "tbLahan";
-            this.tbLahan.Size = new System.Drawing.Size(440, 33);
-            this.tbLahan.TabIndex = 2;
-            this.tbLahan.TextChanged += new System.EventHandler(this.tbLahan_TextChanged);
             // 
             // tbTanggal
             // 
@@ -145,9 +134,9 @@ namespace UTANI.Views.Petani
             this.dgvBiaya.BackgroundColor = System.Drawing.Color.FromArgb(((int)(((byte)(217)))), ((int)(((byte)(217)))), ((int)(((byte)(217)))));
             this.dgvBiaya.BorderStyle = System.Windows.Forms.BorderStyle.None;
             this.dgvBiaya.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.AutoSize;
-            this.dgvBiaya.Location = new System.Drawing.Point(580, 287);
+            this.dgvBiaya.Location = new System.Drawing.Point(585, 287);
             this.dgvBiaya.Name = "dgvBiaya";
-            this.dgvBiaya.Size = new System.Drawing.Size(652, 437);
+            this.dgvBiaya.Size = new System.Drawing.Size(652, 479);
             this.dgvBiaya.TabIndex = 10;
             this.dgvBiaya.CellContentClick += new System.Windows.Forms.DataGridViewCellEventHandler(this.dgvBiaya_CellContentClick);
             // 
@@ -163,12 +152,25 @@ namespace UTANI.Views.Petani
             this.comboBox1.TabIndex = 11;
             this.comboBox1.SelectedIndexChanged += new System.EventHandler(this.comboBox1_SelectedIndexChanged);
             // 
+            // cbLahan
+            // 
+            this.cbLahan.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(217)))), ((int)(((byte)(217)))), ((int)(((byte)(217)))));
+            this.cbLahan.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.cbLahan.Font = new System.Drawing.Font("Microsoft Sans Serif", 21.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.cbLahan.FormattingEnabled = true;
+            this.cbLahan.Location = new System.Drawing.Point(1377, 376);
+            this.cbLahan.Name = "cbLahan";
+            this.cbLahan.Size = new System.Drawing.Size(440, 41);
+            this.cbLahan.TabIndex = 12;
+            this.cbLahan.SelectedIndexChanged += new System.EventHandler(this.cbLahan_SelectedIndexChanged);
+            // 
             // FormBiaya
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.BackgroundImage = ((System.Drawing.Image)(resources.GetObject("$this.BackgroundImage")));
             this.ClientSize = new System.Drawing.Size(1904, 1041);
+            this.Controls.Add(this.cbLahan);
             this.Controls.Add(this.comboBox1);
             this.Controls.Add(this.dgvBiaya);
             this.Controls.Add(this.cbPeriode);
@@ -177,7 +179,6 @@ namespace UTANI.Views.Petani
             this.Controls.Add(this.tbJumlah);
             this.Controls.Add(this.tbKeterangan);
             this.Controls.Add(this.tbTanggal);
-            this.Controls.Add(this.tbLahan);
             this.Controls.Add(this.sideBar1);
             this.Name = "FormBiaya";
             this.Text = "FormBiaya";
@@ -191,7 +192,6 @@ namespace UTANI.Views.Petani
         #endregion
 
         private SideBar sideBar1;
-        private TextBox tbLahan;
         private TextBox tbTanggal;
         private TextBox tbKeterangan;
         private TextBox tbJumlah;
@@ -200,5 +200,6 @@ namespace UTANI.Views.Petani
         private ComboBox cbPeriode;
         private DataGridView dgvBiaya;
         private ComboBox comboBox1;
+        private ComboBox cbLahan;
     }
 }
