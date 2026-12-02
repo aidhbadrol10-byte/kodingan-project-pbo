@@ -76,7 +76,7 @@ namespace UTANI.Views.Petani
                         dgvLahan.Rows[i].Cells["No"].Value = i + 1;
                     }
 
-                    dgvLahan.Columns["nama_lahan"].HeaderText = "Nama Lahan & Komoditas";
+                    dgvLahan.Columns["nama_lahan"].HeaderText = "Nama Lahan";
                     dgvLahan.Columns["luas_lahan"].HeaderText = "Luas (Ha)";
                     dgvLahan.Columns["luas_lahan"].FillWeight = 55;
                     dgvLahan.Columns["lokasi"].HeaderText = "Lokasi";

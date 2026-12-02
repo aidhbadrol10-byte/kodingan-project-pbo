@@ -84,7 +84,7 @@ namespace UTANI.Views.Buruh_Tani
                     }
 
                     if (dgvLahan.Columns.Contains("nama_lahan"))
-                        dgvLahan.Columns["nama_lahan"].HeaderText = "Nama Lahan & Komoditas";
+                        dgvLahan.Columns["nama_lahan"].HeaderText = "Nama Lahan";
 
                     if (dgvLahan.Columns.Contains("luas_lahan"))
                     {
