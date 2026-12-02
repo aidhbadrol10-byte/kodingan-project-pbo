@@ -151,7 +151,7 @@
             this.btBiaya.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btBiaya.Font = new System.Drawing.Font("Tahoma", 24F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.btBiaya.ForeColor = System.Drawing.Color.White;
-            this.btBiaya.Location = new System.Drawing.Point(896, 967);
+            this.btBiaya.Location = new System.Drawing.Point(903, 966);
             this.btBiaya.Name = "btBiaya";
             this.btBiaya.Size = new System.Drawing.Size(158, 48);
             this.btBiaya.TabIndex = 15;
@@ -166,7 +166,7 @@
             this.btHapus.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btHapus.Font = new System.Drawing.Font("Tahoma", 22F, System.Drawing.FontStyle.Bold);
             this.btHapus.ForeColor = System.Drawing.SystemColors.ButtonHighlight;
-            this.btHapus.Location = new System.Drawing.Point(1661, 962);
+            this.btHapus.Location = new System.Drawing.Point(1661, 959);
             this.btHapus.Name = "btHapus";
             this.btHapus.Size = new System.Drawing.Size(120, 53);
             this.btHapus.TabIndex = 16;
