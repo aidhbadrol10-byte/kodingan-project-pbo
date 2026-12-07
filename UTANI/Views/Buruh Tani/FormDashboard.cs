@@ -44,9 +44,9 @@ namespace UTANI.Views.Buruh_Tani
                 List<PeriodeItem> daftarPeriode = dashboardController.AmbilDaftarPeriodeDashboard()
                     ?? new List<PeriodeItem>();
 
-                comboBoxPeriode.DisplayMember = "NamaPeriode";
-                comboBoxPeriode.ValueMember = "IdPeriode";
                 comboBoxPeriode.DataSource = null;
+                comboBoxPeriode.DisplayMember = "LabelPeriode";
+                comboBoxPeriode.ValueMember = "IdPeriode";
                 comboBoxPeriode.DataSource = daftarPeriode;
 
                 if (daftarPeriode.Count > 0)

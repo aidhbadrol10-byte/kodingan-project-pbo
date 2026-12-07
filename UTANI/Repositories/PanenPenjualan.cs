@@ -87,6 +87,49 @@ namespace UTANI.Repositories
             return list;
         }
 
+        public List<PanenRowView> GetAllPanen()
+        {
+            var list = new List<PanenRowView>();
+            using (var conn = db.getConnection())
+            {
+                if (conn.State != System.Data.ConnectionState.Open)
+                    conn.Open();
+
+                string sql = @"
+                    SELECT 
+                        p.id_panen,
+                        pn.id_periode,
+                        p.id_penanaman,
+                        pn.id_lahan,
+                        l.nama_lahan || ' - ' || pn.komoditas AS lahan_komoditas,
+                        p.tanggal_panen,
+                        p.jumlah_kg
+                    FROM panen p
+                    JOIN penanaman pn ON p.id_penanaman = pn.id_penanaman
+                    JOIN lahan l ON pn.id_lahan = l.id_lahan
+                    ORDER BY p.tanggal_panen DESC, p.id_panen DESC";
+
+                using (var cmd = new NpgsqlCommand(sql, conn))
+                using (var reader = cmd.ExecuteReader())
+                {
+                    while (reader.Read())
+                    {
+                        list.Add(new PanenRowView
+                        {
+                            IdPanen = reader.GetInt32(0),
+                            IdPeriode = reader.GetInt32(1),
+                            IdPenanaman = reader.GetInt32(2),
+                            IdLahan = reader.GetInt32(3),
+                            LahanKomoditas = reader.GetString(4),
+                            TanggalPanen = reader.GetDateTime(5),
+                            Jumlah = reader.GetDecimal(6)
+                        });
+                    }
+                }
+            }
+            return list;
+        }
+
         public int CariIdPenanaman(int idPeriode, string namaLahan)
         {
             using (var conn = db.getConnection())
