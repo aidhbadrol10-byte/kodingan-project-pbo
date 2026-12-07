@@ -9,7 +9,7 @@ namespace UTANI.Views.Buruh_Tani
 {
     public partial class FormPanen : Form
     {
-        private readonly PanenController panenController = new PanenController();
+        private readonly PanenPenjualanController panenController = new PanenPenjualanController();
         private readonly LahanComtroller lahanController = new LahanComtroller(); // samakan ejaan class dengan folder Controllers
         private bool sedangMemuatPeriode = false;
         private int idPanenDipilih = 0;

@@ -1,8 +1,23 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Globalization;
+using UTANI.Models;
+using UTANI.Repositories;
 
 namespace UTANI.Models
 {
+
+    public class PanenRowView
+    {
+        public int IdPanen { get; set; }
+        public int IdPeriode { get; set; }
+        public int IdPenanaman { get; set; }
+        public int IdLahan { get; set; }
+        public string LahanKomoditas { get; set; }
+        public DateTime TanggalPanen { get; set; }
+        public decimal Jumlah { get; set; }
+    }
+
     public class Penjualan
     {
         private int id_penjualan;
