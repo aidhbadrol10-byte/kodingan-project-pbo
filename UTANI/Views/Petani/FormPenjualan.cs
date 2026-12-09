@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Data;
 using System.Globalization;
 using System.Windows.Forms;
 using UTANI.Controllers;
@@ -37,11 +38,11 @@ namespace UTANI.Views.Petani
         {
             if (this.Visible && !this.Disposing)
             {
-                int? idTerpilih = AmbilIdPeriodeFilter();
-                int? idLahanTerpilih = AmbilIdLahanTerpilih();
+                int? idPeriode = AmbilIdPeriodeFilter();
+                int? idLahan = AmbilIdLahanTerpilih();
 
-                MuatDropdownPeriode(idTerpilih);
-                MuatDropdownLahan(idLahanTerpilih);
+                MuatDropdownPeriode(idPeriode);
+                MuatDropdownLahan(idLahan);
                 MuatSemuaDataPenjualan();
             }
         }
@@ -157,6 +158,12 @@ namespace UTANI.Views.Petani
             }
         }
 
+        private void FormatKolom(DataGridView dgv, string namaKolom, string format)
+        {
+            if (dgv.Columns.Contains(namaKolom))
+                dgv.Columns[namaKolom].DefaultCellStyle.Format = format;
+        }
+
         private void AturTampilanGrid(DataGridView dgv)
         {
             dgv.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
@@ -174,7 +181,6 @@ namespace UTANI.Views.Petani
             {
                 selectedIdPenanaman = 0;
                 MuatSemuaDataPenjualan();
-            }
         }
 
         private void comboBoxLahan_SelectedIndexChanged(object sender, EventArgs e)
@@ -191,8 +197,9 @@ namespace UTANI.Views.Petani
 
             if (dgvBelumTerjual.Columns.Contains("Lahan") && row.Cells["Lahan"]?.Value != null)
             {
-                string namaLahan = row.Cells["Lahan"].Value.ToString();
-                comboBoxLahan.SelectedIndex = comboBoxLahan.FindStringExact(namaLahan);
+                isMemuatLahan = true;
+                comboBoxLahan.SelectedValue = idLahan;
+                isMemuatLahan = false;
             }
 
             if (string.IsNullOrWhiteSpace(tbTanggalPenjualan.Text))
@@ -278,8 +285,11 @@ namespace UTANI.Views.Petani
                 selectedIdPenanaman = 0;
                 tbJumlah.Clear();
                 tbHargaperkg.Clear();
-                comboBoxLahan.SelectedIndex = -1;
                 MuatSemuaDataPenjualan();
+            }
+            catch (ArgumentException ex)
+            {
+                MessageBox.Show(ex.Message, "Peringatan", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
             catch (Exception ex)
             {
