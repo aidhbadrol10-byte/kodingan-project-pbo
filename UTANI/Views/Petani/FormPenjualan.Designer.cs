@@ -34,11 +34,11 @@
             this.dgvBelumTerjual = new System.Windows.Forms.DataGridView();
             this.dgvterjual = new System.Windows.Forms.DataGridView();
             this.dgvPendapatanPenjualan = new System.Windows.Forms.DataGridView();
-            this.tbLahan = new System.Windows.Forms.TextBox();
             this.tbTanggalPenjualan = new System.Windows.Forms.TextBox();
             this.tbJumlah = new System.Windows.Forms.TextBox();
             this.tbHargaperkg = new System.Windows.Forms.TextBox();
             this.btTambahPenjualan = new System.Windows.Forms.Button();
+            this.comboBoxLahan = new System.Windows.Forms.ComboBox();
             ((System.ComponentModel.ISupportInitialize)(this.dgvBelumTerjual)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.dgvterjual)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.dgvPendapatanPenjualan)).BeginInit();
@@ -98,17 +98,6 @@
             this.dgvPendapatanPenjualan.TabIndex = 5;
             this.dgvPendapatanPenjualan.CellContentClick += new System.Windows.Forms.DataGridViewCellEventHandler(this.dgvPendapatanPenjualan_CellContentClick);
             // 
-            // tbLahan
-            // 
-            this.tbLahan.BackColor = System.Drawing.Color.Gainsboro;
-            this.tbLahan.BorderStyle = System.Windows.Forms.BorderStyle.None;
-            this.tbLahan.Font = new System.Drawing.Font("Tahoma", 20.25F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.tbLahan.Location = new System.Drawing.Point(1281, 452);
-            this.tbLahan.Name = "tbLahan";
-            this.tbLahan.Size = new System.Drawing.Size(241, 33);
-            this.tbLahan.TabIndex = 10;
-            this.tbLahan.TextChanged += new System.EventHandler(this.tbLahan_TextChanged);
-            // 
             // tbTanggalPenjualan
             // 
             this.tbTanggalPenjualan.BackColor = System.Drawing.Color.Gainsboro;
@@ -157,6 +146,16 @@
             this.btTambahPenjualan.UseVisualStyleBackColor = false;
             this.btTambahPenjualan.Click += new System.EventHandler(this.btTambahPenjualan_Click);
             // 
+            // comboBoxLahan
+            // 
+            this.comboBoxLahan.Font = new System.Drawing.Font("Tahoma", 20.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.comboBoxLahan.FormattingEnabled = true;
+            this.comboBoxLahan.Location = new System.Drawing.Point(1292, 449);
+            this.comboBoxLahan.Name = "comboBoxLahan";
+            this.comboBoxLahan.Size = new System.Drawing.Size(234, 41);
+            this.comboBoxLahan.TabIndex = 15;
+            this.comboBoxLahan.SelectedIndexChanged += new System.EventHandler(this.comboBoxLahan_SelectedIndexChanged);
+            // 
             // FormPenjualan
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
@@ -164,11 +163,11 @@
             this.BackgroundImage = ((System.Drawing.Image)(resources.GetObject("$this.BackgroundImage")));
             this.BackgroundImageLayout = System.Windows.Forms.ImageLayout.None;
             this.ClientSize = new System.Drawing.Size(1904, 1041);
+            this.Controls.Add(this.comboBoxLahan);
             this.Controls.Add(this.btTambahPenjualan);
             this.Controls.Add(this.tbHargaperkg);
             this.Controls.Add(this.tbJumlah);
             this.Controls.Add(this.tbTanggalPenjualan);
-            this.Controls.Add(this.tbLahan);
             this.Controls.Add(this.dgvPendapatanPenjualan);
             this.Controls.Add(this.dgvterjual);
             this.Controls.Add(this.dgvBelumTerjual);
@@ -192,10 +191,10 @@
         private System.Windows.Forms.DataGridView dgvBelumTerjual;
         private System.Windows.Forms.DataGridView dgvterjual;
         private System.Windows.Forms.DataGridView dgvPendapatanPenjualan;
-        private System.Windows.Forms.TextBox tbLahan;
         private System.Windows.Forms.TextBox tbTanggalPenjualan;
         private System.Windows.Forms.TextBox tbJumlah;
         private System.Windows.Forms.TextBox tbHargaperkg;
         private System.Windows.Forms.Button btTambahPenjualan;
+        private System.Windows.Forms.ComboBox comboBoxLahan;
     }
 }

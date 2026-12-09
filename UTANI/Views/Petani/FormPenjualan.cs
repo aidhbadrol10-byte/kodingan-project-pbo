@@ -9,10 +9,11 @@ namespace UTANI.Views.Petani
     public partial class FormPenjualan : Form
     {
         private readonly PeriodeTanamController periodeController = new PeriodeTanamController();
-        // Ganti sesuai nama controller penjualan & panen di project kamu, misal:
-        // private readonly PenjualanController penjualanController = new PenjualanController();
+        private readonly LahanComtroller lahanController = new LahanComtroller(); // nama class memang "LahanComtroller" di project
+        // TODO: tambahkan controller penjualan di sini kalau sudah ada
 
         private bool isMemuatPeriode = false;
+        private bool isMemuatLahan = false;
         private int selectedIdPanen = 0; // ID stok panen yang dipilih dari dgvBelumTerjual
 
         public FormPenjualan()
@@ -29,6 +30,7 @@ namespace UTANI.Views.Petani
         private void FormPenjualan_Load(object sender, EventArgs e)
         {
             MuatDropdownPeriode();
+            MuatDropdownLahan();
             MuatSemuaDataPenjualan();
         }
 
@@ -37,7 +39,10 @@ namespace UTANI.Views.Petani
             if (this.Visible && !this.Disposing)
             {
                 int? idTerpilih = AmbilIdPeriodeFilter();
+                int? idLahanTerpilih = AmbilIdLahanTerpilih();
+
                 MuatDropdownPeriode(idTerpilih);
+                MuatDropdownLahan(idLahanTerpilih);
                 MuatSemuaDataPenjualan();
             }
         }
@@ -77,6 +82,37 @@ namespace UTANI.Views.Petani
             isMemuatPeriode = false;
         }
 
+        private void MuatDropdownLahan(int? pertahankanId = null)
+        {
+            isMemuatLahan = true;
+
+            var daftarLahan = lahanController.AmbilSemuaLahan() ?? new List<Models.Lahan>();
+            var items = new List<KeyValuePair<int, string>>();
+            var sudahAda = new HashSet<int>();
+
+            foreach (var l in daftarLahan)
+            {
+                if (l == null || l.id_lahan <= 0 || sudahAda.Contains(l.id_lahan))
+                    continue;
+
+                sudahAda.Add(l.id_lahan);
+                items.Add(new KeyValuePair<int, string>(l.id_lahan, l.nama_lahan));
+            }
+
+            comboBoxLahan.DataSource = null;
+            comboBoxLahan.DataSource = items;
+            comboBoxLahan.DisplayMember = "Value";
+            comboBoxLahan.ValueMember = "Key";
+            comboBoxLahan.DropDownStyle = ComboBoxStyle.DropDownList;
+
+            if (pertahankanId.HasValue && sudahAda.Contains(pertahankanId.Value))
+                comboBoxLahan.SelectedValue = pertahankanId.Value;
+            else
+                comboBoxLahan.SelectedIndex = -1;
+
+            isMemuatLahan = false;
+        }
+
         private int? AmbilIdPeriodeFilter()
         {
             if (comboBoxPeriode.SelectedValue != null &&
@@ -88,14 +124,25 @@ namespace UTANI.Views.Petani
             return null;
         }
 
+        private int? AmbilIdLahanTerpilih()
+        {
+            if (comboBoxLahan.SelectedValue != null &&
+                int.TryParse(comboBoxLahan.SelectedValue.ToString(), out int id) &&
+                id > 0)
+            {
+                return id;
+            }
+            return null;
+        }
+
         private void MuatSemuaDataPenjualan()
         {
             int? idPeriode = AmbilIdPeriodeFilter();
 
+            // TODO (butuh controller/repository penjualan):
             // 1. Isi dgvBelumTerjual (stok hasil panen yang masih tersedia)
             // 2. Isi dgvterjual (transaksi penjualan yang sudah tercatat)
-            // 3. Isi dgvPendapatanPenjualan (ringkasan total/pendapatan per lahan atau periode)
-            // Panggil method controller kamu di sini lalu bind ke masing-masing DataGridView.
+            // 3. Isi dgvPendapatanPenjualan (ringkasan pendapatan)
 
             AturTampilanGrid(dgvBelumTerjual);
             AturTampilanGrid(dgvterjual);
@@ -122,20 +169,30 @@ namespace UTANI.Views.Petani
             }
         }
 
+        private void comboBoxLahan_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            if (isMemuatLahan) return;
+            // Tidak ada aksi khusus; nilai dibaca saat tombol Tambah ditekan
+        }
+
         private void dgvBelumTerjual_CellClick(object sender, DataGridViewCellEventArgs e)
         {
             if (e.RowIndex < 0 || e.RowIndex >= dgvBelumTerjual.Rows.Count)
                 return;
 
             var row = dgvBelumTerjual.Rows[e.RowIndex];
-            // Isi otomatis tbLahan dan tanggal default dari baris stok panen yang dipilih
-            if (row.Cells["Lahan"]?.Value != null)
-                tbLahan.Text = row.Cells["Lahan"].Value.ToString();
+
+            // Pilih otomatis lahan di combobox sesuai baris stok panen yang diklik
+            if (dgvBelumTerjual.Columns.Contains("Lahan") && row.Cells["Lahan"]?.Value != null)
+            {
+                string namaLahan = row.Cells["Lahan"].Value.ToString();
+                comboBoxLahan.SelectedIndex = comboBoxLahan.FindStringExact(namaLahan);
+            }
 
             if (string.IsNullOrWhiteSpace(tbTanggalPenjualan.Text))
                 tbTanggalPenjualan.Text = DateTime.Now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
-            if (row.Cells["IdPanen"]?.Value != null &&
+            if (dgvBelumTerjual.Columns.Contains("IdPanen") && row.Cells["IdPanen"]?.Value != null &&
                 int.TryParse(row.Cells["IdPanen"].Value.ToString(), out int idPanen))
             {
                 selectedIdPanen = idPanen;
@@ -146,6 +203,13 @@ namespace UTANI.Views.Petani
         {
             try
             {
+                int? idLahan = AmbilIdLahanTerpilih();
+                if (!idLahan.HasValue)
+                {
+                    MessageBox.Show("Pilih lahan terlebih dahulu.", "Peringatan", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+
                 if (!double.TryParse(tbJumlah.Text, NumberStyles.Any, CultureInfo.InvariantCulture, out double jumlah) || jumlah <= 0)
                 {
                     MessageBox.Show("Jumlah harus berupa angka lebih dari 0.", "Peringatan", MessageBoxButtons.OK, MessageBoxIcon.Warning);
@@ -158,12 +222,12 @@ namespace UTANI.Views.Petani
                     return;
                 }
 
-                // Simpan penjualan lewat controller (mengacu ke idPeriode, selectedIdPanen, tbTanggalPenjualan.Text, jumlah, hargaPerKg)
-                // Lalu panggil ulang MuatSemuaDataPenjualan() agar stok belum terjual berkurang,
-                // item masuk ke dgvterjual, dan dgvPendapatanPenjualan ter-update.
+                // TODO: simpan lewat controller penjualan dengan
+                // idLahan.Value, selectedIdPanen, tbTanggalPenjualan.Text, jumlah, hargaPerKg
 
                 tbJumlah.Clear();
                 tbHargaperkg.Clear();
+                comboBoxLahan.SelectedIndex = -1;
                 MuatSemuaDataPenjualan();
             }
             catch (Exception ex)
@@ -176,7 +240,6 @@ namespace UTANI.Views.Petani
         private void dgvBelumTerjual_CellContentClick(object sender, DataGridViewCellEventArgs e) { }
         private void dgvterjual_CellContentClick(object sender, DataGridViewCellEventArgs e) { }
         private void dgvPendapatanPenjualan_CellContentClick(object sender, DataGridViewCellEventArgs e) { }
-        private void tbLahan_TextChanged(object sender, EventArgs e) { }
         private void tbTanggalPenjualan_TextChanged(object sender, EventArgs e) { }
         private void tbJumlah_TextChanged(object sender, EventArgs e) { }
         private void tbHargaperkg_TextChanged(object sender, EventArgs e) { }
