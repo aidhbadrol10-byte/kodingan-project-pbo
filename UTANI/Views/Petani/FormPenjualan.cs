@@ -29,6 +29,11 @@ namespace UTANI.Views.Petani
 
         private void FormPenjualan_Load(object sender, EventArgs e)
         {
+            // Samakan warna kotak Lahan dengan latar belakang TextBox di sebelahnya
+            comboBoxLahan.FlatStyle = FlatStyle.Flat;
+            comboBoxLahan.BackColor = tbTanggalPenjualan.BackColor;
+            comboBoxLahan.ForeColor = tbTanggalPenjualan.ForeColor;
+
             MuatDropdownPeriode();
             MuatDropdownLahan();
             MuatSemuaDataPenjualan();
@@ -183,10 +188,11 @@ namespace UTANI.Views.Petani
                 MuatSemuaDataPenjualan();
             }
         }
-        }
+
         private void comboBoxLahan_SelectedIndexChanged(object sender, EventArgs e)
         {
             if (isMemuatLahan) return;
+            selectedIdPenanaman = 0;
         }
 
         private void dgvBelumTerjual_CellClick(object sender, DataGridViewCellEventArgs e)
@@ -198,8 +204,9 @@ namespace UTANI.Views.Petani
 
             if (dgvBelumTerjual.Columns.Contains("Lahan") && row.Cells["Lahan"]?.Value != null)
             {
+                string namaLahan = row.Cells["Lahan"].Value.ToString();
                 isMemuatLahan = true;
-                comboBoxLahan.SelectedValue = idLahan;
+                comboBoxLahan.SelectedIndex = comboBoxLahan.FindStringExact(namaLahan);
                 isMemuatLahan = false;
             }
 

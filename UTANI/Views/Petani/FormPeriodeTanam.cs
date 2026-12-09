@@ -65,10 +65,12 @@ namespace UTANI.Views.Petani
             btnPilihLahan.Font = comboBox1.Font;
             btnPilihLahan.Size = comboBox1.Size;
             btnPilihLahan.Location = comboBox1.Location;
-            btnPilihLahan.BackColor = Color.White;
-            btnPilihLahan.ForeColor = Color.Black;
+            btnPilihLahan.BackColor = tbKomoditas.BackColor;
+            btnPilihLahan.ForeColor = tbKomoditas.ForeColor;
             btnPilihLahan.FlatStyle = FlatStyle.Flat;
-            btnPilihLahan.FlatAppearance.BorderColor = Color.FromArgb(60, 60, 60);
+            btnPilihLahan.FlatAppearance.BorderSize = 0;
+            btnPilihLahan.FlatAppearance.MouseOverBackColor = tbKomoditas.BackColor;
+            btnPilihLahan.FlatAppearance.MouseDownBackColor = tbKomoditas.BackColor;
             btnPilihLahan.TextAlign = ContentAlignment.MiddleLeft;
             btnPilihLahan.Click += (s, e) => ToggleDaftarLahan();
             induk.Controls.Add(btnPilihLahan);
@@ -77,6 +79,8 @@ namespace UTANI.Views.Petani
             lbLahan.Visible = false;
             lbLahan.IntegralHeight = false;
             lbLahan.Font = comboBox1.Font;
+            lbLahan.BackColor = tbKomoditas.BackColor;
+            lbLahan.ForeColor = tbKomoditas.ForeColor;
             lbLahan.BorderStyle = BorderStyle.FixedSingle;
             lbLahan.Click += LbLahan_Click;
             this.Controls.Add(lbLahan);

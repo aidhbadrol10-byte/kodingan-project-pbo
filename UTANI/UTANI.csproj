@@ -265,6 +265,7 @@
       <AutoGen>True</AutoGen>
       <DependentAutoGen>Settings.settings</DependentAutoGen>
       <DesignTimeSharedInput>True</DesignTimeSharedInput>
+      <DependentUpon>Settings.settings</DependentUpon>
     </Compile>
   </ItemGroup>
   <ItemGroup>
