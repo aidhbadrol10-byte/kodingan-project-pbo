@@ -59,7 +59,7 @@ namespace UTANI.Controllers
 
             int idPenanaman = penanaman.Value.idPenanaman;
             int idPeriodeFinal = penanaman.Value.idPeriode;
-            string kategoriNorm = kategoriText.Trim().ToLower().Replace(" ", "_");
+            string kategoriNorm = kategoriText.Replace("Biaya ", "").Trim().ToLower().Replace(" ", "_");
 
             Models.Biaya objekBiaya;
 

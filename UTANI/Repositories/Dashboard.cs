@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Data;
 using System.Globalization;
 using System.Reflection;
 using UTANI.Models;
@@ -43,12 +44,11 @@ namespace UTANI.Repositories
             List<Models.Lahan> daftarLahan = lahanRepo.GetAll() ?? new List<Models.Lahan>();
             List<PeriodeTanam> semuaPeriode = periodeRepo.GetAll(null) ?? new List<PeriodeTanam>();
 
-            int targetPeriode = idPeriodeTerpilih.HasValue && idPeriodeTerpilih.Value > 0
-                ? idPeriodeTerpilih.Value
-                : (semuaPeriode.Count > 0 ? semuaPeriode[0].IdPeriode : 0);
+            bool semuaPeriodeDipilih = !idPeriodeTerpilih.HasValue || idPeriodeTerpilih.Value <= 0;
+            int? filterPeriodeSql = semuaPeriodeDipilih ? (int?)null : idPeriodeTerpilih.Value;
 
-            List<PeriodeTanam> periodeDifilter = targetPeriode > 0
-                ? (periodeRepo.GetAll(targetPeriode) ?? new List<PeriodeTanam>())
+            List<PeriodeTanam> periodeDifilter = !semuaPeriodeDipilih
+                ? (periodeRepo.GetAll(idPeriodeTerpilih.Value) ?? new List<PeriodeTanam>())
                 : semuaPeriode;
 
             int jumlahPenanamanPeriode = 0;
@@ -58,9 +58,9 @@ namespace UTANI.Repositories
                     jumlahPenanamanPeriode += p.DaftarPenanaman.Count;
             }
 
-            List<PanenRowView> daftarPanen = targetPeriode > 0
-                ? (panenRepo.GetPanenByPeriode(targetPeriode) ?? new List<PanenRowView>())
-                : new List<PanenRowView>();
+            List<PanenRowView> daftarPanen = !semuaPeriodeDipilih
+                ? (panenRepo.GetPanenByPeriode(idPeriodeTerpilih.Value) ?? new List<PanenRowView>())
+                : (panenRepo.GetAllPanen() ?? new List<PanenRowView>());
 
             decimal totalPanenKg = 0m;
             Dictionary<string, decimal> panenPerLahan = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
@@ -83,16 +83,41 @@ namespace UTANI.Repositories
             }
 
             decimal totalBiaya = 0m;
-            if (targetPeriode > 0)
+            if (semuaPeriodeDipilih)
             {
-                List<BiayaRowView> daftarBiaya = biayaRepo.GetByPeriode(targetPeriode) ?? new List<BiayaRowView>();
+                var periodeSudahDihitung = new HashSet<int>();
+                foreach (PeriodeTanam p in semuaPeriode)
+                {
+                    if (p == null || p.IdPeriode <= 0 || !periodeSudahDihitung.Add(p.IdPeriode))
+                        continue;
+
+                    List<BiayaRowView> daftarBiaya = biayaRepo.GetByPeriode(p.IdPeriode) ?? new List<BiayaRowView>();
+                    foreach (BiayaRowView b in daftarBiaya)
+                    {
+                        totalBiaya += b.TotalBiaya;
+                    }
+                }
+            }
+            else
+            {
+                List<BiayaRowView> daftarBiaya = biayaRepo.GetByPeriode(idPeriodeTerpilih.Value) ?? new List<BiayaRowView>();
                 foreach (BiayaRowView b in daftarBiaya)
                 {
                     totalBiaya += b.TotalBiaya;
                 }
             }
 
-            decimal totalPendapatan = 0m; // Sambungkan ke repository penjualan jika sudah siap
+            decimal totalPendapatan = 0m;
+            DataTable dtPendapatan = panenRepo.GetPendapatanPenjualan(filterPeriodeSql);
+            if (dtPendapatan != null && dtPendapatan.Columns.Contains("Total Pendapatan"))
+            {
+                foreach (DataRow row in dtPendapatan.Rows)
+                {
+                    if (row["Total Pendapatan"] != DBNull.Value)
+                        totalPendapatan += Convert.ToDecimal(row["Total Pendapatan"]);
+                }
+            }
+
             decimal laba = totalPendapatan - totalBiaya;
 
             List<RingkasanPerLahanData> listRingkasan = new List<RingkasanPerLahanData>();

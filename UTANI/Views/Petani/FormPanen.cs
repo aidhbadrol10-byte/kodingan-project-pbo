@@ -95,6 +95,23 @@ namespace UTANI.Views.Petani
 
             dgvTotalPanen.DataSource = null;
             dgvTotalPanen.DataSource = dataPanen;
+
+            string[] kolomId = { "IdPanen", "IdPeriode", "IdPenanaman", "IdLahan" };
+            foreach (string namaKolom in kolomId)
+            {
+                if (dgvTotalPanen.Columns.Contains(namaKolom))
+                    dgvTotalPanen.Columns[namaKolom].Visible = false;
+            }
+
+            if (dgvTotalPanen.Columns.Contains("LahanKomoditas"))
+                dgvTotalPanen.Columns["LahanKomoditas"].HeaderText = "Lahan & Komoditas";
+
+            if (dgvTotalPanen.Columns.Contains("TanggalPanen"))
+                dgvTotalPanen.Columns["TanggalPanen"].HeaderText = "Tanggal Panen";
+
+            if (dgvTotalPanen.Columns.Contains("Jumlah"))
+                dgvTotalPanen.Columns["Jumlah"].HeaderText = "Jumlah (kg)";
+
             dgvTotalPanen.ClearSelection();
         }
 

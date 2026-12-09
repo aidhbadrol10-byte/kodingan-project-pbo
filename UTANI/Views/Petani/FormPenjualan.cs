@@ -3,27 +3,26 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Windows.Forms;
 using UTANI.Controllers;
+using UTANI.Models;
+using UTANI.Repositories;
 
 namespace UTANI.Views.Petani
 {
     public partial class FormPenjualan : Form
     {
         private readonly PeriodeTanamController periodeController = new PeriodeTanamController();
-        private readonly LahanComtroller lahanController = new LahanComtroller(); // nama class memang "LahanComtroller" di project
-        // TODO: tambahkan controller penjualan di sini kalau sudah ada
+        private readonly LahanComtroller lahanController = new LahanComtroller();
+        private readonly PanenPenjualan panenPenjualanRepo = new PanenPenjualan();
 
         private bool isMemuatPeriode = false;
         private bool isMemuatLahan = false;
-        private int selectedIdPanen = 0; // ID stok panen yang dipilih dari dgvBelumTerjual
+        private int selectedIdPenanaman = 0;
 
         public FormPenjualan()
         {
             InitializeComponent();
 
-            // Pasang event klik baris pada grid stok belum terjual
             dgvBelumTerjual.CellClick += dgvBelumTerjual_CellClick;
-
-            // Sinkronkan ulang saat form muncul kembali dari navigasi sidebar
             this.VisibleChanged += FormPenjualan_VisibleChanged;
         }
 
@@ -137,16 +136,25 @@ namespace UTANI.Views.Petani
 
         private void MuatSemuaDataPenjualan()
         {
-            int? idPeriode = AmbilIdPeriodeFilter();
+            try
+            {
+                int? idPeriode = AmbilIdPeriodeFilter();
 
-            // TODO (butuh controller/repository penjualan):
-            // 1. Isi dgvBelumTerjual (stok hasil panen yang masih tersedia)
-            // 2. Isi dgvterjual (transaksi penjualan yang sudah tercatat)
-            // 3. Isi dgvPendapatanPenjualan (ringkasan pendapatan)
+                dgvBelumTerjual.DataSource = panenPenjualanRepo.GetBelumTerjual(idPeriode);
+                dgvterjual.DataSource = panenPenjualanRepo.GetTerjual(idPeriode);
+                dgvPendapatanPenjualan.DataSource = panenPenjualanRepo.GetPendapatanPenjualan(idPeriode);
 
-            AturTampilanGrid(dgvBelumTerjual);
-            AturTampilanGrid(dgvterjual);
-            AturTampilanGrid(dgvPendapatanPenjualan);
+                AturTampilanGrid(dgvBelumTerjual);
+                AturTampilanGrid(dgvterjual);
+                AturTampilanGrid(dgvPendapatanPenjualan);
+
+                if (dgvBelumTerjual.Columns.Contains("IdPenanaman"))
+                    dgvBelumTerjual.Columns["IdPenanaman"].Visible = false;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Gagal memuat data penjualan: " + ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
 
         private void AturTampilanGrid(DataGridView dgv)
@@ -164,7 +172,7 @@ namespace UTANI.Views.Petani
         {
             if (!isMemuatPeriode)
             {
-                selectedIdPanen = 0;
+                selectedIdPenanaman = 0;
                 MuatSemuaDataPenjualan();
             }
         }
@@ -172,7 +180,6 @@ namespace UTANI.Views.Petani
         private void comboBoxLahan_SelectedIndexChanged(object sender, EventArgs e)
         {
             if (isMemuatLahan) return;
-            // Tidak ada aksi khusus; nilai dibaca saat tombol Tambah ditekan
         }
 
         private void dgvBelumTerjual_CellClick(object sender, DataGridViewCellEventArgs e)
@@ -182,7 +189,6 @@ namespace UTANI.Views.Petani
 
             var row = dgvBelumTerjual.Rows[e.RowIndex];
 
-            // Pilih otomatis lahan di combobox sesuai baris stok panen yang diklik
             if (dgvBelumTerjual.Columns.Contains("Lahan") && row.Cells["Lahan"]?.Value != null)
             {
                 string namaLahan = row.Cells["Lahan"].Value.ToString();
@@ -192,10 +198,10 @@ namespace UTANI.Views.Petani
             if (string.IsNullOrWhiteSpace(tbTanggalPenjualan.Text))
                 tbTanggalPenjualan.Text = DateTime.Now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
-            if (dgvBelumTerjual.Columns.Contains("IdPanen") && row.Cells["IdPanen"]?.Value != null &&
-                int.TryParse(row.Cells["IdPanen"].Value.ToString(), out int idPanen))
+            if (dgvBelumTerjual.Columns.Contains("IdPenanaman") && row.Cells["IdPenanaman"]?.Value != null &&
+                int.TryParse(row.Cells["IdPenanaman"].Value.ToString(), out int idPenanaman))
             {
-                selectedIdPanen = idPanen;
+                selectedIdPenanaman = idPenanaman;
             }
         }
 
@@ -210,21 +216,66 @@ namespace UTANI.Views.Petani
                     return;
                 }
 
-                if (!double.TryParse(tbJumlah.Text, NumberStyles.Any, CultureInfo.InvariantCulture, out double jumlah) || jumlah <= 0)
+                if (!DateTime.TryParse(tbTanggalPenjualan.Text.Trim(), out DateTime tanggal))
+                {
+                    MessageBox.Show("Format tanggal tidak valid (contoh: 2026-12-10).", "Peringatan", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+
+                if (!decimal.TryParse(tbJumlah.Text.Replace(",", "."), NumberStyles.Any, CultureInfo.InvariantCulture, out decimal jumlah) || jumlah <= 0)
                 {
                     MessageBox.Show("Jumlah harus berupa angka lebih dari 0.", "Peringatan", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     return;
                 }
 
-                if (!decimal.TryParse(tbHargaperkg.Text, NumberStyles.Any, CultureInfo.InvariantCulture, out decimal hargaPerKg) || hargaPerKg <= 0)
+                if (!decimal.TryParse(tbHargaperkg.Text.Replace(",", "."), NumberStyles.Any, CultureInfo.InvariantCulture, out decimal hargaPerKg) || hargaPerKg <= 0)
                 {
                     MessageBox.Show("Harga per kg harus berupa angka lebih dari 0.", "Peringatan", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     return;
                 }
 
-                // TODO: simpan lewat controller penjualan dengan
-                // idLahan.Value, selectedIdPanen, tbTanggalPenjualan.Text, jumlah, hargaPerKg
+                int? idPeriode = AmbilIdPeriodeFilter();
+                int idPenanaman = selectedIdPenanaman > 0
+                    ? selectedIdPenanaman
+                    : panenPenjualanRepo.CariIdPenanamanByLahan(idLahan.Value, idPeriode);
 
+                if (idPenanaman <= 0)
+                {
+                    MessageBox.Show("Data penanaman untuk lahan/periode ini tidak ditemukan.", "Peringatan", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+
+                DateTime? tglPanenPertama = panenPenjualanRepo.GetTanggalPanenPertama(idPenanaman);
+                if (!tglPanenPertama.HasValue)
+                {
+                    MessageBox.Show("Belum ada hasil panen untuk lahan ini. Input hasil panen terlebih dahulu di menu Panen.", "Belum Ada Panen", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+
+                if (tanggal.Date < tglPanenPertama.Value.Date)
+                {
+                    MessageBox.Show($"Tanggal penjualan ({tanggal:dd/MM/yyyy}) tidak boleh sebelum tanggal panen pertama ({tglPanenPertama.Value:dd/MM/yyyy}).", "Tanggal Tidak Valid", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+
+                decimal sisaStok = panenPenjualanRepo.GetSisaStokSampaiTanggal(idPenanaman, tanggal);
+                if (sisaStok <= 0)
+                {
+                    MessageBox.Show("Stok hasil panen sampai tanggal tersebut kosong (0 kg).", "Stok Kosong", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+
+                if (jumlah > sisaStok)
+                {
+                    MessageBox.Show($"Jumlah penjualan ({jumlah} kg) melebihi sisa stok yang tersedia pada tanggal tersebut ({sisaStok} kg).", "Stok Tidak Cukup", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+
+                panenPenjualanRepo.InsertPenjualan(idPenanaman, tanggal, jumlah, hargaPerKg);
+
+                MessageBox.Show("Data penjualan berhasil ditambahkan.", "Sukses", MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+                selectedIdPenanaman = 0;
                 tbJumlah.Clear();
                 tbHargaperkg.Clear();
                 comboBoxLahan.SelectedIndex = -1;

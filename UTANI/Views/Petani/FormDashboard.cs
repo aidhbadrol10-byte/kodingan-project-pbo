@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Drawing;
 using System.Globalization;
 using System.Windows.Forms;
 using UTANI.Controllers;
@@ -12,10 +13,13 @@ namespace UTANI.Views.Petani
         private readonly PeriodeTanamController periodeController = new PeriodeTanamController();
         private readonly DashboardController dashboardController = new DashboardController();
         private bool isMemuatPeriode = false;
+        private int posisiKiriAwalLaba = 0;
 
         public FormDashboard()
         {
             InitializeComponent();
+
+            posisiKiriAwalLaba = labelLaba.Left;
 
             // Teks awal agar ketiga label langsung terlihat meski belum ada data
             labelLahanDitanam.Text = "0";
@@ -116,9 +120,35 @@ namespace UTANI.Views.Petani
             labelTotalPanen.Text = $"{ringkasan.TotalPanenKg.ToString("0.##", CultureInfo.InvariantCulture)} kg";
             labelLaba.Text = FormatRupiah(ringkasan.Laba);
 
+            SesuaikanUkuranLabelLaba();
+
             dgvRingkasanLahan.DataSource = null;
             dgvRingkasanLahan.DataSource = ringkasan.DaftarRingkasanPerLahan;
             dgvRingkasanLahan.ClearSelection();
+        }
+
+        private void SesuaikanUkuranLabelLaba()
+        {
+            int lebarMaksimal = 285;
+
+            labelLaba.AutoSize = false;
+            labelLaba.BackColor = Color.Transparent;
+            labelLaba.Left = posisiKiriAwalLaba - 15;
+            labelLaba.Width = lebarMaksimal;
+            labelLaba.Height = 75;
+            labelLaba.TextAlign = ContentAlignment.MiddleCenter;
+
+            float ukuranFont = 28f;
+            int panjang = labelLaba.Text.Length;
+
+            if (panjang > 16)
+                ukuranFont = 16f;
+            else if (panjang > 13)
+                ukuranFont = 20f;
+            else if (panjang > 10)
+                ukuranFont = 23f;
+
+            labelLaba.Font = new Font(labelLaba.Font.FontFamily, ukuranFont, FontStyle.Bold);
         }
 
         private string FormatRupiah(decimal nominal)

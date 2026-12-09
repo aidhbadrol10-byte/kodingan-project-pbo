@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Data;
 using Npgsql;
 using UTANI.Databases;
 using UTANI.Models;
@@ -92,7 +93,7 @@ namespace UTANI.Repositories
             var list = new List<PanenRowView>();
             using (var conn = db.getConnection())
             {
-                if (conn.State != System.Data.ConnectionState.Open)
+                if (conn.State != ConnectionState.Open)
                     conn.Open();
 
                 string sql = @"
@@ -208,6 +209,182 @@ namespace UTANI.Repositories
                     cmd.ExecuteNonQuery();
                 }
             }
+        }
+
+
+        public DataTable GetBelumTerjual(int? idPeriode)
+        {
+            string sql = @"
+                SELECT 
+                    pn.id_penanaman AS ""IdPenanaman"",
+                    l.nama_lahan AS ""Lahan"",
+                    pn.komoditas AS ""Komoditas"",
+                    COALESCE(p.total_panen, 0) AS ""Total Panen (kg)"",
+                    COALESCE(j.total_terjual, 0) AS ""Terjual (kg)"",
+                    (COALESCE(p.total_panen, 0) - COALESCE(j.total_terjual, 0)) AS ""Sisa Stok (kg)""
+                FROM penanaman pn
+                JOIN lahan l ON pn.id_lahan = l.id_lahan
+                LEFT JOIN (
+                    SELECT id_penanaman, SUM(jumlah_kg) AS total_panen
+                    FROM panen
+                    GROUP BY id_penanaman
+                ) p ON pn.id_penanaman = p.id_penanaman
+                LEFT JOIN (
+                    SELECT id_penanaman, SUM(jumlah_kg) AS total_terjual
+                    FROM penjualan
+                    GROUP BY id_penanaman
+                ) j ON pn.id_penanaman = j.id_penanaman
+                WHERE (COALESCE(p.total_panen, 0) - COALESCE(j.total_terjual, 0)) > 0
+                  AND (@idPeriode IS NULL OR pn.id_periode = @idPeriode)
+                ORDER BY l.nama_lahan ASC";
+
+            return EksekusiQueryPenjualan(sql, idPeriode);
+        }
+
+        public DataTable GetTerjual(int? idPeriode)
+        {
+            string sql = @"
+                SELECT 
+                    pj.tanggal AS ""Tanggal"",
+                    l.nama_lahan AS ""Lahan"",
+                    pn.komoditas AS ""Komoditas"",
+                    pj.jumlah_kg AS ""Jumlah (kg)"",
+                    pj.harga_per_kg AS ""Harga/kg"",
+                    (pj.jumlah_kg * pj.harga_per_kg) AS ""Total""
+                FROM penjualan pj
+                JOIN penanaman pn ON pj.id_penanaman = pn.id_penanaman
+                JOIN lahan l ON pn.id_lahan = l.id_lahan
+                WHERE (@idPeriode IS NULL OR pn.id_periode = @idPeriode)
+                ORDER BY pj.tanggal DESC, pj.id_penjualan DESC";
+
+            return EksekusiQueryPenjualan(sql, idPeriode);
+        }
+
+        public DataTable GetPendapatanPenjualan(int? idPeriode)
+        {
+            string sql = @"
+                SELECT 
+                    l.nama_lahan AS ""Lahan"",
+                    pn.komoditas AS ""Komoditas"",
+                    COALESCE(SUM(pj.jumlah_kg), 0) AS ""Total Terjual (kg)"",
+                    COALESCE(SUM(pj.jumlah_kg * pj.harga_per_kg), 0) AS ""Total Pendapatan""
+                FROM penjualan pj
+                JOIN penanaman pn ON pj.id_penanaman = pn.id_penanaman
+                JOIN lahan l ON pn.id_lahan = l.id_lahan
+                WHERE (@idPeriode IS NULL OR pn.id_periode = @idPeriode)
+                GROUP BY l.nama_lahan, pn.komoditas
+                ORDER BY ""Total Pendapatan"" DESC";
+
+            return EksekusiQueryPenjualan(sql, idPeriode);
+        }
+
+        public int CariIdPenanamanByLahan(int idLahan, int? idPeriode)
+        {
+            using (var conn = db.getConnection())
+            {
+                conn.Open();
+                string sql = @"
+                    SELECT id_penanaman
+                    FROM penanaman
+                    WHERE id_lahan = @idLahan
+                      AND (@idPeriode IS NULL OR id_periode = @idPeriode)
+                    ORDER BY id_penanaman DESC
+                    LIMIT 1";
+
+                using (var cmd = new NpgsqlCommand(sql, conn))
+                {
+                    cmd.Parameters.AddWithValue("@idLahan", idLahan);
+                    cmd.Parameters.Add("@idPeriode", NpgsqlTypes.NpgsqlDbType.Integer).Value =
+                        idPeriode.HasValue ? (object)idPeriode.Value : DBNull.Value;
+
+                    object result = cmd.ExecuteScalar();
+                    return result != null && result != DBNull.Value ? Convert.ToInt32(result) : 0;
+                }
+            }
+        }
+
+        public void InsertPenjualan(int idPenanaman, DateTime tanggal, decimal jumlahKg, decimal hargaPerKg)
+        {
+            using (var conn = db.getConnection())
+            {
+                conn.Open();
+                string sql = @"
+                    INSERT INTO penjualan (id_penanaman, tanggal, jumlah_kg, harga_per_kg)
+                    VALUES (@idPenanaman, @tanggal, @jumlahKg, @hargaPerKg)";
+
+                using (var cmd = new NpgsqlCommand(sql, conn))
+                {
+                    cmd.Parameters.AddWithValue("@idPenanaman", idPenanaman);
+                    cmd.Parameters.AddWithValue("@tanggal", tanggal.Date);
+                    cmd.Parameters.AddWithValue("@jumlahKg", jumlahKg);
+                    cmd.Parameters.AddWithValue("@hargaPerKg", hargaPerKg);
+                    cmd.ExecuteNonQuery();
+                }
+            }
+        }
+
+        public decimal GetSisaStokSampaiTanggal(int idPenanaman, DateTime tanggalPenjualan)
+        {
+            using (var conn = db.getConnection())
+            {
+                conn.Open();
+                string sql = @"
+                    SELECT 
+                        COALESCE((
+                            SELECT SUM(jumlah_kg) 
+                            FROM panen 
+                            WHERE id_penanaman = @idPenanaman 
+                              AND tanggal_panen <= @tanggalPenjualan
+                        ), 0) -
+                        COALESCE((
+                            SELECT SUM(jumlah_kg) 
+                            FROM penjualan 
+                            WHERE id_penanaman = @idPenanaman
+                        ), 0)";
+
+                using (var cmd = new NpgsqlCommand(sql, conn))
+                {
+                    cmd.Parameters.AddWithValue("@idPenanaman", idPenanaman);
+                    cmd.Parameters.AddWithValue("@tanggalPenjualan", tanggalPenjualan.Date);
+                    object result = cmd.ExecuteScalar();
+                    return result != null && result != DBNull.Value ? Convert.ToDecimal(result) : 0m;
+                }
+            }
+        }
+
+        public DateTime? GetTanggalPanenPertama(int idPenanaman)
+        {
+            using (var conn = db.getConnection())
+            {
+                conn.Open();
+                string sql = "SELECT MIN(tanggal_panen) FROM panen WHERE id_penanaman = @idPenanaman";
+                using (var cmd = new NpgsqlCommand(sql, conn))
+                {
+                    cmd.Parameters.AddWithValue("@idPenanaman", idPenanaman);
+                    object result = cmd.ExecuteScalar();
+                    return result != null && result != DBNull.Value ? Convert.ToDateTime(result) : (DateTime?)null;
+                }
+            }
+        }
+
+        private DataTable EksekusiQueryPenjualan(string sql, int? idPeriode)
+        {
+            var dt = new DataTable();
+            using (var conn = db.getConnection())
+            {
+                conn.Open();
+                using (var cmd = new NpgsqlCommand(sql, conn))
+                {
+                    cmd.Parameters.Add("@idPeriode", NpgsqlTypes.NpgsqlDbType.Integer).Value =
+                        idPeriode.HasValue ? (object)idPeriode.Value : DBNull.Value;
+
+                    using (var adapter = new NpgsqlDataAdapter(cmd))
+                    {
+                        adapter.Fill(dt);
+                    }
+                }
+            }
+            return dt;
         }
     }
 }
