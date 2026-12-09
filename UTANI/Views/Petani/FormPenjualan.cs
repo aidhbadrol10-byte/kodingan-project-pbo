@@ -181,8 +181,9 @@ namespace UTANI.Views.Petani
             {
                 selectedIdPenanaman = 0;
                 MuatSemuaDataPenjualan();
+            }
         }
-
+        }
         private void comboBoxLahan_SelectedIndexChanged(object sender, EventArgs e)
         {
             if (isMemuatLahan) return;
