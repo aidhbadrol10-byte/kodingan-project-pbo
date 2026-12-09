@@ -102,6 +102,7 @@
     <Compile Include="Controllers\DashboardController.cs" />
     <Compile Include="Controllers\LahanComtroller.cs" />
     <Compile Include="Controllers\PanenPenjualanController.cs" />
+    <Compile Include="Controllers\PenjualanController.cs" />
     <Compile Include="Controllers\PeriodeTanamController.cs" />
     <Compile Include="Controllers\UserController.cs" />
     <Compile Include="Databases\koneksi.cs" />
@@ -116,6 +117,7 @@
     <Compile Include="Repositories\Lahan.cs" />
     <Compile Include="Repositories\PanenPenjualan.cs" />
     <Compile Include="Repositories\Pengguna.cs" />
+    <Compile Include="Repositories\PenjualanData.cs" />
     <Compile Include="Repositories\Periode.cs" />
     <Compile Include="Views\Buruh Tani\FormDashboard.cs">
       <SubType>Form</SubType>

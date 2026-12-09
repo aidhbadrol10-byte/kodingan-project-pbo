@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Data;
 using System.Globalization;
 using System.Windows.Forms;
 using UTANI.Controllers;
@@ -9,21 +10,17 @@ namespace UTANI.Views.Petani
     public partial class FormPenjualan : Form
     {
         private readonly PeriodeTanamController periodeController = new PeriodeTanamController();
-        private readonly LahanComtroller lahanController = new LahanComtroller(); // nama class memang "LahanComtroller" di project
-        // TODO: tambahkan controller penjualan di sini kalau sudah ada
+        private readonly LahanComtroller lahanController = new LahanComtroller(); // nama class memang "LahanComtroller"
+        private readonly PenjualanController penjualanController = new PenjualanController();
 
         private bool isMemuatPeriode = false;
         private bool isMemuatLahan = false;
-        private int selectedIdPanen = 0; // ID stok panen yang dipilih dari dgvBelumTerjual
 
         public FormPenjualan()
         {
             InitializeComponent();
 
-            // Pasang event klik baris pada grid stok belum terjual
             dgvBelumTerjual.CellClick += dgvBelumTerjual_CellClick;
-
-            // Sinkronkan ulang saat form muncul kembali dari navigasi sidebar
             this.VisibleChanged += FormPenjualan_VisibleChanged;
         }
 
@@ -38,11 +35,11 @@ namespace UTANI.Views.Petani
         {
             if (this.Visible && !this.Disposing)
             {
-                int? idTerpilih = AmbilIdPeriodeFilter();
-                int? idLahanTerpilih = AmbilIdLahanTerpilih();
+                int? idPeriode = AmbilIdPeriodeFilter();
+                int? idLahan = AmbilIdLahanTerpilih();
 
-                MuatDropdownPeriode(idTerpilih);
-                MuatDropdownLahan(idLahanTerpilih);
+                MuatDropdownPeriode(idPeriode);
+                MuatDropdownLahan(idLahan);
                 MuatSemuaDataPenjualan();
             }
         }
@@ -138,15 +135,52 @@ namespace UTANI.Views.Petani
         private void MuatSemuaDataPenjualan()
         {
             int? idPeriode = AmbilIdPeriodeFilter();
+            int? idLahan = AmbilIdLahanTerpilih();
 
-            // TODO (butuh controller/repository penjualan):
-            // 1. Isi dgvBelumTerjual (stok hasil panen yang masih tersedia)
-            // 2. Isi dgvterjual (transaksi penjualan yang sudah tercatat)
-            // 3. Isi dgvPendapatanPenjualan (ringkasan pendapatan)
+            try
+            {
+                dgvBelumTerjual.DataSource = penjualanController.AmbilBelumTerjual(idPeriode, idLahan);
+                dgvterjual.DataSource = penjualanController.AmbilTerjual(idPeriode, idLahan);
+                dgvPendapatanPenjualan.DataSource = penjualanController.AmbilPendapatan(idPeriode, idLahan);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Gagal memuat data penjualan: " + ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
 
             AturTampilanGrid(dgvBelumTerjual);
             AturTampilanGrid(dgvterjual);
             AturTampilanGrid(dgvPendapatanPenjualan);
+
+            SembunyikanKolom(dgvBelumTerjual, "id_penanaman", "id_lahan");
+            SembunyikanKolom(dgvterjual, "id_penjualan");
+
+            FormatKolom(dgvBelumTerjual, "Tanggal Panen", "yyyy-MM-dd");
+            FormatKolom(dgvBelumTerjual, "Sisa (kg)", "N2");
+            FormatKolom(dgvBelumTerjual, "Total Panen (kg)", "N2");
+            FormatKolom(dgvBelumTerjual, "Terjual (kg)", "N2");
+            FormatKolom(dgvterjual, "Tanggal Penjualan", "yyyy-MM-dd");
+            FormatKolom(dgvterjual, "Jumlah (kg)", "N2");
+            FormatKolom(dgvterjual, "Harga per kg", "N0");
+            FormatKolom(dgvterjual, "Total", "N0");
+            FormatKolom(dgvPendapatanPenjualan, "Total Terjual (kg)", "N2");
+            FormatKolom(dgvPendapatanPenjualan, "Total Pendapatan", "N0");
+        }
+
+        private void SembunyikanKolom(DataGridView dgv, params string[] namaKolom)
+        {
+            foreach (string nama in namaKolom)
+            {
+                if (dgv.Columns.Contains(nama))
+                    dgv.Columns[nama].Visible = false;
+            }
+        }
+
+        private void FormatKolom(DataGridView dgv, string namaKolom, string format)
+        {
+            if (dgv.Columns.Contains(namaKolom))
+                dgv.Columns[namaKolom].DefaultCellStyle.Format = format;
         }
 
         private void AturTampilanGrid(DataGridView dgv)
@@ -163,16 +197,13 @@ namespace UTANI.Views.Petani
         private void comboBoxPeriode_SelectedIndexChanged(object sender, EventArgs e)
         {
             if (!isMemuatPeriode)
-            {
-                selectedIdPanen = 0;
                 MuatSemuaDataPenjualan();
-            }
         }
 
         private void comboBoxLahan_SelectedIndexChanged(object sender, EventArgs e)
         {
             if (isMemuatLahan) return;
-            // Tidak ada aksi khusus; nilai dibaca saat tombol Tambah ditekan
+            MuatSemuaDataPenjualan();
         }
 
         private void dgvBelumTerjual_CellClick(object sender, DataGridViewCellEventArgs e)
@@ -182,53 +213,39 @@ namespace UTANI.Views.Petani
 
             var row = dgvBelumTerjual.Rows[e.RowIndex];
 
-            // Pilih otomatis lahan di combobox sesuai baris stok panen yang diklik
-            if (dgvBelumTerjual.Columns.Contains("Lahan") && row.Cells["Lahan"]?.Value != null)
+            if (dgvBelumTerjual.Columns.Contains("id_lahan") && row.Cells["id_lahan"].Value != null &&
+                int.TryParse(row.Cells["id_lahan"].Value.ToString(), out int idLahan))
             {
-                string namaLahan = row.Cells["Lahan"].Value.ToString();
-                comboBoxLahan.SelectedIndex = comboBoxLahan.FindStringExact(namaLahan);
+                isMemuatLahan = true;
+                comboBoxLahan.SelectedValue = idLahan;
+                isMemuatLahan = false;
             }
 
             if (string.IsNullOrWhiteSpace(tbTanggalPenjualan.Text))
                 tbTanggalPenjualan.Text = DateTime.Now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-
-            if (dgvBelumTerjual.Columns.Contains("IdPanen") && row.Cells["IdPanen"]?.Value != null &&
-                int.TryParse(row.Cells["IdPanen"].Value.ToString(), out int idPanen))
-            {
-                selectedIdPanen = idPanen;
-            }
         }
 
         private void btTambahPenjualan_Click(object sender, EventArgs e)
         {
             try
             {
-                int? idLahan = AmbilIdLahanTerpilih();
-                if (!idLahan.HasValue)
-                {
-                    MessageBox.Show("Pilih lahan terlebih dahulu.", "Peringatan", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                    return;
-                }
+                penjualanController.TambahPenjualan(
+                    AmbilIdPeriodeFilter(),
+                    AmbilIdLahanTerpilih(),
+                    tbTanggalPenjualan.Text,
+                    tbJumlah.Text,
+                    tbHargaperkg.Text);
 
-                if (!double.TryParse(tbJumlah.Text, NumberStyles.Any, CultureInfo.InvariantCulture, out double jumlah) || jumlah <= 0)
-                {
-                    MessageBox.Show("Jumlah harus berupa angka lebih dari 0.", "Peringatan", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                    return;
-                }
+                MessageBox.Show("Penjualan berhasil ditambahkan.", "Sukses", MessageBoxButtons.OK, MessageBoxIcon.Information);
 
-                if (!decimal.TryParse(tbHargaperkg.Text, NumberStyles.Any, CultureInfo.InvariantCulture, out decimal hargaPerKg) || hargaPerKg <= 0)
-                {
-                    MessageBox.Show("Harga per kg harus berupa angka lebih dari 0.", "Peringatan", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                    return;
-                }
-
-                // TODO: simpan lewat controller penjualan dengan
-                // idLahan.Value, selectedIdPanen, tbTanggalPenjualan.Text, jumlah, hargaPerKg
-
+                tbTanggalPenjualan.Clear();
                 tbJumlah.Clear();
                 tbHargaperkg.Clear();
-                comboBoxLahan.SelectedIndex = -1;
                 MuatSemuaDataPenjualan();
+            }
+            catch (ArgumentException ex)
+            {
+                MessageBox.Show(ex.Message, "Peringatan", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
             catch (Exception ex)
             {
